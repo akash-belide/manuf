@@ -1,73 +1,86 @@
 import * as THREE from 'three';
-
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { Text } from 'troika-three-text';
-import { XR_BUTTONS } from 'gamepad-wrapper';
-import { gsap } from 'gsap';
 import { init } from './init.js';
+import { OrderService } from './services/orderService.js';
+import { StatusDisplay } from './vr/statusDisplay.js';
 
-const bullets = {};
-const forwardVector = new THREE.Vector3(0, 0, -1);
-const bulletSpeed = 10;
-const bulletTimeToLive = 1;
+let statusDisplay;
+let inputField;
 
-const blasterGroup = new THREE.Group();
-const targets = [];
+function createInputField() {
+    // Create input container
+    const container = document.createElement('div');
+    container.style.cssText = `
+        position: fixed;
+        top: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 1000;
+        background: rgba(0, 0, 0, 0.7);
+        padding: 20px;
+        border-radius: 10px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+    `;
 
-let score = 0;
-const scoreText = new Text();
-scoreText.fontSize = 0.52;
-scoreText.font = 'assets/SpaceMono-Bold.ttf';
-scoreText.position.z = -2;
-scoreText.color = 0xffa276;
-scoreText.anchorX = 'center';
-scoreText.anchorY = 'middle';
+    // Create label
+    const label = document.createElement('label');
+    label.textContent = 'Enter Order ID:';
+    label.style.cssText = `
+        color: white;
+        font-family: Arial, sans-serif;
+    `;
 
-let laserSound, scoreSound;
+    // Create input field
+    inputField = document.createElement('input');
+    inputField.type = 'text';
+    inputField.style.cssText = `
+        padding: 8px;
+        font-size: 16px;
+        border: none;
+        border-radius: 5px;
+        background: white;
+        width: 200px;
+    `;
 
-function updateDisplay() {
-	const clampedScore = Math.max(0, Math.min(9999, score));
-	const displayScore = clampedScore.toString().padStart(4, '0');
-	scoreText.text = displayScore;
-	scoreText.sync();
+    // Add elements to container
+    container.appendChild(label);
+    container.appendChild(inputField);
+    document.body.appendChild(container);
+
+    // Handle input submission
+    inputField.addEventListener('keypress', async (e) => {
+        if (e.key === 'Enter' && inputField.value.trim()) {
+            const orderId = inputField.value.trim();
+            try {
+                const response = await OrderService.getMockOrderStatus(orderId);
+                statusDisplay.updateStatus(response.orderId, response.status);
+            } catch (error) {
+                statusDisplay.showError('Error fetching order status');
+            }
+            inputField.value = ''; // Clear input after submission
+        }
+    });
 }
 
 function setupScene({ scene, camera, renderer, player, controllers }) {
-	const gltfLoader = new GLTFLoader();
+    // Load the manufacturing environment model
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.load('assets/manuf.glb', (gltf) => {
+        scene.add(gltf.scene);
+    });
 
-	gltfLoader.load('assets/manuf.glb', (gltf) => {
-		scene.add(gltf.scene);
-	});
-
-	scene.add(scoreText);
-	scoreText.position.set(0, 0.67, -1.44);
-	scoreText.rotateX(-Math.PI / 3.3);
-	updateDisplay();
-
+    // Initialize status display
+    statusDisplay = new StatusDisplay(scene);
+    
+    // Create input field
+    createInputField();
 }
 
-function onFrame(
-	delta,
-	time,
-	{ scene, camera, renderer, player, controllers },
-) {
-	if (controllers.right) {
-		const { gamepad, raySpace, mesh } = controllers.right;
-		if (!raySpace.children.includes(blasterGroup)) {
-			raySpace.add(blasterGroup);
-			mesh.visible = false;
-		}
-		if (gamepad.getButtonClick(XR_BUTTONS.TRIGGER)) {
-			try {
-				gamepad.getHapticActuator(0).pulse(0.6, 100);
-			} catch {
-				// do nothing
-			}
-
-		}
-	}
-
-	
+function onFrame(delta, time, { scene, camera, renderer, player, controllers }) {
+    // No frame updates needed for keyboard input
 }
 
 init(setupScene, onFrame);
