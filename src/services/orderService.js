@@ -1,5 +1,5 @@
 // Service to handle order status API calls
-const API_BASE_URL = 'http://localhost:3000/api'; // Change this to match your backend URL
+const API_BASE_URL = 'http://localhost:8090'; // Change this to match your backend URL
 
 export class OrderService {
     static async getOrderStatus(orderId) {

@@ -54,11 +54,12 @@ function createInputField() {
     inputField.addEventListener('keypress', async (e) => {
         if (e.key === 'Enter' && inputField.value.trim()) {
             const orderId = inputField.value.trim();
+            
             try {
-                const response = await OrderService.getMockOrderStatus(orderId);
+                const response = await OrderService.getOrderStatus(orderId);
                 statusDisplay.updateStatus(response.orderId, response.status);
             } catch (error) {
-                statusDisplay.showError('Error fetching order status');
+                statusDisplay.updateStatus(orderId, "Not found");
             }
             inputField.value = ''; // Clear input after submission
         }
